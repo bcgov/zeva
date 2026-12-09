@@ -198,19 +198,10 @@ def create_sales_spreadsheet(organization, stream):
     workbook.save(stream)
 
 
-def ingest_sales_spreadsheet(
-        data, user=None, skip_authorization=False,
-        submission_id=None, filename=None
-):
+def ingest_sales_spreadsheet(data, user, submission_id=None, filename=None):
     workbook = xlrd.open_workbook(file_contents=data)
-
-    if skip_authorization is True:
-        workbook = xlrd.open_workbook(file_contents=data)
-        organization = get_organization(workbook)
-        username = 'SYSTEM'
-    else:
-        organization = user.organization
-        username = user.username
+    organization = user.organization
+    username = user.username
 
     # Enable this when we finally get our permissions correct
     # if not skip_authorization and not user.has_perm('CREATE_SALES'):
@@ -272,33 +263,6 @@ def ingest_sales_spreadsheet(
     }
 
 
-def get_organization(workbook):
-    try:
-        metadata_sheet = workbook.sheet_by_name('ZEVA Internal Use')
-        row = metadata_sheet.row(0)
-        encoded_descriptor = row[0].value
-        descriptor_bytes = base64.standard_b64decode(encoded_descriptor)
-        magic_verification = descriptor_bytes[0:4]
-
-        if bytes(magic_verification) != bytes(MAGIC):
-            raise ValidationError(
-                'ZEVA Internal Use sheet has been modified. '
-                'Please download the template again and try again.'
-            )
-
-        descriptor = pickle.loads(descriptor_bytes[4:])
-    except (XLRDError, IndexError, binascii.Error, PickleError) as error:
-        logger.critical(error)
-        raise ValidationError(
-            'ZEVA Internal Use sheet is missing. '
-            'Please download the template again and try again.'
-        )
-
-    organization = Organization.objects.filter(id=descriptor['organization_id']).first()
-
-    return organization
-
-
 def validate_xls_file(file):
     mime = pylibmagic.Magic(mime=True)
     mimetype = mime.from_file(file.temporary_file_path())
@@ -311,23 +275,12 @@ def validate_xls_file(file):
     return True
 
 
-def validate_spreadsheet(data, user_organization=None, skip_authorization=False):
+def validate_spreadsheet(data):
     try:
         workbook = xlrd.open_workbook(file_contents=data)
     except XLRDError:
         raise ValidationError(
             'Invalid File Type. '
-            'Please download the template again and try again.'
-        )
-
-    organization = get_organization(workbook)
-
-    if organization is None or (
-            not skip_authorization and
-            organization != user_organization
-    ):
-        raise ValidationError(
-            'Spreadsheet is designated for another organization. '
             'Please download the template again and try again.'
         )
 
