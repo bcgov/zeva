@@ -278,13 +278,13 @@ class CreditRequestViewset(
             data = file.read()
             file.close()
 
-            validate_spreadsheet(data, user_organization=user.organization)
+            validate_spreadsheet(data)
 
             if data:
                 submission_id = request.data.get('id', None)
 
                 result = ingest_sales_spreadsheet(
-                    data, user=user,
+                    data, user,
                     submission_id=submission_id,
                     filename=file
                 )
