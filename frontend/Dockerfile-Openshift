@@ -4,7 +4,7 @@ WORKDIR /usr/src/app
 COPY ./ ./
 RUN npm install -g npm@9.1.1 \
     && npm install --omit=dev \
-    && npm install -D webpack webpack-cli
+    && npm install -D webpack@5.113.0 webpack-cli@4.10.0
 RUN yes | npm run dist
 
 # Stage 2: Copy the JS React SPA into the Nginx HTML directory
