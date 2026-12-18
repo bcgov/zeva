@@ -92,7 +92,7 @@ jobs:
         with:
           secret: ${{ github.TOKEN }}
           approvers: tim738745,kuanfandevops,JulianForeman,dallascrichmond
-          minimum-approvals: 2
+          minimum-approvals: 1
           issue-title: "ZEVA ${{ env.BUILD_SUFFIX }} Prod Deployment"
 
       - name: Restore oc command from Cache
